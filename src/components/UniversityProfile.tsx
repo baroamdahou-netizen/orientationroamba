@@ -30,7 +30,7 @@ interface UniversityProfileProps {
 export function UniversityProfile({ id, onBack, isFavorite, onToggleFavorite, onSelectProgram }: UniversityProfileProps) {
   const [university, setUniversity] = useState<University | null>(null);
   const [loading, setLoading] = useState(true);
-  const [sortBy, setSortBy] = useState<"name" | "difficulty" | "success_rate">("name");
+  const [sortBy, setSortBy] = useState<"name" | "name_desc" | "difficulty_asc" | "difficulty_desc" | "success_rate_asc" | "success_rate_desc">("name");
 
   useEffect(() => {
     fetch(`/api/universities/${id}`)
@@ -61,12 +61,20 @@ export function UniversityProfile({ id, onBack, isFavorite, onToggleFavorite, on
   const sortedPrograms = university.programs ? [...university.programs].sort((a, b) => {
     if (sortBy === "name") {
       return a.name.localeCompare(b.name);
-    } else if (sortBy === "difficulty") {
+    } else if (sortBy === "name_desc") {
+      return b.name.localeCompare(a.name);
+    } else if (sortBy === "difficulty_asc") {
       const diffA = difficultyMap[a.difficulty] || 0;
       const diffB = difficultyMap[b.difficulty] || 0;
       return diffA - diffB;
-    } else if (sortBy === "success_rate") {
+    } else if (sortBy === "difficulty_desc") {
+      const diffA = difficultyMap[a.difficulty] || 0;
+      const diffB = difficultyMap[b.difficulty] || 0;
+      return diffB - diffA;
+    } else if (sortBy === "success_rate_asc") {
       return a.success_rate - b.success_rate;
+    } else if (sortBy === "success_rate_desc") {
+      return b.success_rate - a.success_rate;
     }
     return 0;
   }) : [];
@@ -187,11 +195,39 @@ export function UniversityProfile({ id, onBack, isFavorite, onToggleFavorite, on
                   onChange={(e) => setSortBy(e.target.value as any)}
                   className="bg-transparent text-sm font-bold text-slate-600 outline-none pr-2 cursor-pointer"
                 >
-                  <option value="name">Nom (A-Z)</option>
-                  <option value="difficulty">Difficulté (Croissant)</option>
-                  <option value="success_rate">Taux de réussite (Croissant)</option>
+                  <option value="name">Titre (A-Z)</option>
+                  <option value="name_desc">Titre (Z-A)</option>
+                  <option value="difficulty_asc">Difficulté (Croissant)</option>
+                  <option value="difficulty_desc">Difficulté (Décroissant)</option>
+                  <option value="success_rate_desc">Taux de réussite (Élevé → Faible)</option>
+                  <option value="success_rate_asc">Taux de réussite (Faible → Élevé)</option>
                 </select>
               </div>
+            </div>
+
+            {/* Clickable Column Headers */}
+            <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-slate-50 rounded-xl border border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+              <button 
+                onClick={() => setSortBy(sortBy === "name" ? "name_desc" : "name")}
+                className={`col-span-6 flex items-center gap-1.5 hover:text-blue-600 transition-colors ${sortBy.startsWith("name") ? "text-blue-600" : ""}`}
+              >
+                Nom de la filière
+                <ArrowUpDown size={12} />
+              </button>
+              <button 
+                onClick={() => setSortBy(sortBy === "difficulty_asc" ? "difficulty_desc" : "difficulty_asc")}
+                className={`col-span-3 flex items-center gap-1.5 hover:text-blue-600 transition-colors ${sortBy.startsWith("difficulty") ? "text-blue-600" : ""}`}
+              >
+                Difficulté
+                <ArrowUpDown size={12} />
+              </button>
+              <button 
+                onClick={() => setSortBy(sortBy === "success_rate_desc" ? "success_rate_asc" : "success_rate_desc")}
+                className={`col-span-3 flex items-center gap-1.5 hover:text-blue-600 transition-colors ${sortBy.startsWith("success_rate") ? "text-blue-600" : ""}`}
+              >
+                Taux de réussite
+                <ArrowUpDown size={12} />
+              </button>
             </div>
 
             <div className="space-y-4">

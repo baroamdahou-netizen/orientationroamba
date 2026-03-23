@@ -78,6 +78,18 @@ db.exec(`
   );
 `);
 
+// Migration for programs table if it's the old schema
+try {
+  db.prepare("SELECT trait FROM programs LIMIT 1").get();
+} catch (e) {
+  console.log("Migrating programs table to add trait column...");
+  try {
+    db.exec("ALTER TABLE programs ADD COLUMN trait TEXT");
+  } catch (err) {
+    console.error("Error adding trait column:", err);
+  }
+}
+
 // Migration for favorites table if it's the old schema
 try {
   db.prepare("SELECT item_type FROM favorites LIMIT 1").get();
@@ -96,10 +108,8 @@ try {
   `);
 }
 
-// Seed initial data if empty
-const programCount = db.prepare("SELECT COUNT(*) as count FROM programs").get() as { count: number };
-if (programCount.count === 0) {
-  const seedPrograms = [
+// Seed initial data
+const seedPrograms = [
     // --- UNIVERSITÉ JOSEPH KI-ZERBO (UJKZ) ---
     {
       name: "Médecine (UFR/SDS)",
@@ -155,7 +165,8 @@ if (programCount.count === 0) {
       key_subjects: JSON.stringify({ "Maths": 0.4, "Économie": 0.3, "Français": 0.2, "GPA": 0.1 }),
       difficulty: "Moyen",
       career_paths: "Économiste, Gestionnaire, Banquier",
-      success_rate: 62
+      success_rate: 62,
+      trait: "analytical"
     },
     {
       name: "Sciences de la Santé (UFR/SDS)",
@@ -165,7 +176,8 @@ if (programCount.count === 0) {
       key_subjects: JSON.stringify({ "SVT": 0.4, "PC": 0.3, "Maths": 0.2, "GPA": 0.1 }),
       difficulty: "Élevé",
       career_paths: "Médecin, Infirmier d'État",
-      success_rate: 60
+      success_rate: 60,
+      trait: "social"
     },
 
     // --- UNIVERSITÉ NAZI BONI (UNB) ---
@@ -214,7 +226,8 @@ if (programCount.count === 0) {
       key_subjects: JSON.stringify({ "Maths": 0.3, "Anglais": 0.3, "GPA": 0.4 }),
       difficulty: "Moyen",
       career_paths: "Développeur Fullstack, Webmaster",
-      success_rate: 70
+      success_rate: 70,
+      trait: "technical"
     },
 
     // --- UNIVERSITÉ DE FADA N'GOURMA (UFDG) ---
@@ -226,7 +239,8 @@ if (programCount.count === 0) {
       key_subjects: JSON.stringify({ "PC": 0.4, "Maths": 0.3, "SVT": 0.2, "GPA": 0.1 }),
       difficulty: "Élevé",
       career_paths: "Ingénieur des mines, Géologue",
-      success_rate: 78
+      success_rate: 78,
+      trait: "technical"
     },
 
     // --- UNIVERSITÉ DE DÉDOUGOU (UDDG) ---
@@ -238,7 +252,8 @@ if (programCount.count === 0) {
       key_subjects: JSON.stringify({ "SVT": 0.5, "PC": 0.3, "GPA": 0.2 }),
       difficulty: "Moyen",
       career_paths: "Expert environnement, Consultant",
-      success_rate: 82
+      success_rate: 82,
+      trait: "analytical"
     },
 
     // --- INSTITUTS ET ÉCOLES SPÉCIALISÉES ---
@@ -250,7 +265,8 @@ if (programCount.count === 0) {
       key_subjects: JSON.stringify({ "Économie": 0.3, "Maths": 0.3, "Français": 0.3, "GPA": 0.1 }),
       difficulty: "Moyen",
       career_paths: "Gestionnaire, Comptable",
-      success_rate: 88
+      success_rate: 88,
+      trait: "analytical"
     },
     // --- NOUVELLES FILIÈRES DE L'IMAGE ---
     {
@@ -815,32 +831,426 @@ if (programCount.count === 0) {
       trait: "analytical"
     },
     {
-      name: "Électricité Industrielle",
-      university: "Institut Supérieur de Génie Électrique",
-      description: "Installation et maintenance des réseaux électriques en milieu industriel.",
-      series_compatible: JSON.stringify(["F3", "E", "C", "D"]),
+      name: "Finance Comptabilité",
+      university: "Building Capacity Institute",
+      description: "Formation aux métiers de la finance, de la comptabilité et de l'audit.",
+      series_compatible: JSON.stringify(["G2", "D", "C", "A"]),
+      key_subjects: JSON.stringify({ "Maths": 0.4, "Économie": 0.4, "GPA": 0.2 }),
+      difficulty: "Moyen",
+      career_paths: "Comptable, Analyste financier",
+      success_rate: 82,
+      trait: "analytical"
+    },
+    {
+      name: "Génie Civil BTP",
+      university: "ESTPO",
+      description: "Conception et réalisation d'ouvrages de bâtiment et de travaux publics.",
+      series_compatible: JSON.stringify(["F4", "E", "C", "D"]),
+      key_subjects: JSON.stringify({ "Maths": 0.4, "PC": 0.4, "GPA": 0.2 }),
+      difficulty: "Élevé",
+      career_paths: "Ingénieur génie civil, Conducteur de travaux",
+      success_rate: 75,
+      trait: "technical"
+    },
+    {
+      name: "Gestion Financière et Bancaire",
+      university: "Université Libre du Burkina",
+      description: "Spécialisation dans les opérations bancaires et la gestion financière d'entreprise.",
+      series_compatible: JSON.stringify(["G2", "D", "C", "A"]),
+      key_subjects: JSON.stringify({ "Maths": 0.4, "Économie": 0.4, "GPA": 0.2 }),
+      difficulty: "Moyen",
+      career_paths: "Gestionnaire de compte, Analyste crédit",
+      success_rate: 80,
+      trait: "analytical"
+    },
+    {
+      name: "Nutrition Humaine et Diététique",
+      university: "IIST",
+      description: "Étude de la nutrition et application thérapeutique des régimes alimentaires.",
+      series_compatible: JSON.stringify(["D", "C"]),
+      key_subjects: JSON.stringify({ "SVT": 0.5, "PC": 0.3, "GPA": 0.2 }),
+      difficulty: "Moyen",
+      career_paths: "Diététicien, Nutritionniste",
+      success_rate: 85,
+      trait: "social"
+    },
+    {
+      name: "Technique Comptable et Financière",
+      university: "HETEC",
+      description: "Maîtrise des techniques comptables et financières internationales.",
+      series_compatible: JSON.stringify(["G2", "D", "C", "A"]),
+      key_subjects: JSON.stringify({ "Maths": 0.4, "Économie": 0.4, "GPA": 0.2 }),
+      difficulty: "Moyen",
+      career_paths: "Comptable, Auditeur",
+      success_rate: 78,
+      trait: "analytical"
+    },
+    {
+      name: "Génie Civil",
+      university: "USDAO",
+      description: "Formation polyvalente en infrastructures et construction durable.",
+      series_compatible: JSON.stringify(["F4", "E", "C", "D"]),
+      key_subjects: JSON.stringify({ "Maths": 0.4, "PC": 0.4, "GPA": 0.2 }),
+      difficulty: "Élevé",
+      career_paths: "Ingénieur BTP",
+      success_rate: 72,
+      trait: "technical"
+    },
+    {
+      name: "Génie Civil",
+      university: "UPC-KAYA",
+      description: "Excellence technique en génie civil au service du développement local.",
+      series_compatible: JSON.stringify(["F4", "E", "C", "D"]),
+      key_subjects: JSON.stringify({ "Maths": 0.4, "PC": 0.4, "GPA": 0.2 }),
+      difficulty: "Élevé",
+      career_paths: "Ingénieur civil",
+      success_rate: 70,
+      trait: "technical"
+    },
+    {
+      name: "Bâtiment et Travaux Publiques",
+      university: "AUN-BOBO",
+      description: "Formation pratique aux métiers du bâtiment à Bobo-Dioulasso.",
+      series_compatible: JSON.stringify(["F4", "E", "C", "D"]),
       key_subjects: JSON.stringify({ "Maths": 0.4, "PC": 0.4, "GPA": 0.2 }),
       difficulty: "Moyen",
-      career_paths: "Électricien industriel",
-      success_rate: 90,
+      career_paths: "Technicien supérieur BTP",
+      success_rate: 88,
       trait: "technical"
+    },
+    {
+      name: "Agriculture",
+      university: "ISFP",
+      description: "Formation aux techniques agricoles modernes et à la gestion d'exploitation.",
+      series_compatible: JSON.stringify(["D", "C", "A"]),
+      key_subjects: JSON.stringify({ "SVT": 0.4, "Maths": 0.3, "GPA": 0.3 }),
+      difficulty: "Moyen",
+      career_paths: "Exploitant agricole, Technicien agronome",
+      success_rate: 85,
+      trait: "technical"
+    },
+    {
+      name: "Agrobusiness et Développement Durable",
+      university: "IPAMB",
+      description: "Gestion commerciale des produits agricoles et développement durable.",
+      series_compatible: JSON.stringify(["D", "C", "G2"]),
+      key_subjects: JSON.stringify({ "Économie": 0.4, "Maths": 0.3, "GPA": 0.3 }),
+      difficulty: "Moyen",
+      career_paths: "Gestionnaire d'agrobusiness",
+      success_rate: 82,
+      trait: "analytical"
+    },
+    {
+      name: "Art Cinématographique et de l'Audiovisuel",
+      university: "AUN-OUAGA",
+      description: "Formation aux métiers du cinéma, de la télévision et de la production audiovisuelle.",
+      series_compatible: JSON.stringify(["A", "D"]),
+      key_subjects: JSON.stringify({ "Français": 0.4, "Anglais": 0.3, "GPA": 0.3 }),
+      difficulty: "Moyen",
+      career_paths: "Réalisateur, Monteur, Cadreur",
+      success_rate: 78,
+      trait: "creative"
+    },
+    {
+      name: "Bureautique Secrétariat",
+      university: "CERPAMAD",
+      description: "Maîtrise des outils de secrétariat et de la gestion administrative.",
+      series_compatible: JSON.stringify(["G1", "A", "G2"]),
+      key_subjects: JSON.stringify({ "Français": 0.5, "Anglais": 0.3, "GPA": 0.2 }),
+      difficulty: "Facile",
+      career_paths: "Secrétaire de direction, Assistant administratif",
+      success_rate: 92,
+      trait: "social"
+    },
+    {
+      name: "Linguistique Appliquée",
+      university: "Université Norbert Zongo",
+      description: "Étude des langues et application aux domaines de la traduction et de l'enseignement.",
+      series_compatible: JSON.stringify(["A"]),
+      key_subjects: JSON.stringify({ "Français": 0.5, "Anglais": 0.3, "Philosophie": 0.2 }),
+      difficulty: "Moyen",
+      career_paths: "Traducteur, Enseignant, Lexicographe",
+      success_rate: 85,
+      trait: "social"
+    },
+    {
+      name: "Psychologie",
+      university: "Université Norbert Zongo",
+      description: "Étude des processus mentaux et des comportements humains.",
+      series_compatible: JSON.stringify(["A", "D"]),
+      key_subjects: JSON.stringify({ "Philosophie": 0.4, "Français": 0.3, "SVT": 0.3 }),
+      difficulty: "Moyen",
+      career_paths: "Psychologue, Conseiller d'orientation",
+      success_rate: 75,
+      trait: "social"
+    },
+    {
+      name: "Philosophie",
+      university: "Université Joseph Ki-Zerbo",
+      description: "Réflexion critique sur les fondements de la connaissance et de l'action humaine.",
+      series_compatible: JSON.stringify(["A"]),
+      key_subjects: JSON.stringify({ "Philosophie": 0.6, "Français": 0.4 }),
+      difficulty: "Élevé",
+      career_paths: "Enseignant, Chercheur, Consultant",
+      success_rate: 70,
+      trait: "analytical"
+    },
+    {
+      name: "Droit et Sciences Politiques",
+      university: "Université Virtuelle du Burkina Faso",
+      description: "Formation aux principes juridiques et à l'analyse des systèmes politiques.",
+      series_compatible: JSON.stringify(["A", "D", "G2"]),
+      key_subjects: JSON.stringify({ "Français": 0.4, "Philosophie": 0.4, "Anglais": 0.2 }),
+      difficulty: "Élevé",
+      career_paths: "Juriste, Avocat, Politologue",
+      success_rate: 65,
+      trait: "analytical"
+    },
+    {
+      name: "Marketing et Management",
+      university: "Centre d'Étude et de Recherche Panafricain en Management",
+      description: "Gestion des marques et stratégies de développement commercial.",
+      series_compatible: JSON.stringify(["A", "G2", "D"]),
+      key_subjects: JSON.stringify({ "Français": 0.4, "Anglais": 0.3, "Économie": 0.3 }),
+      difficulty: "Moyen",
+      career_paths: "Chef de produit, Responsable marketing",
+      success_rate: 88,
+      trait: "creative"
+    },
+    {
+      name: "Assistant de Direction",
+      university: "Institut Supérieur de Technologies",
+      description: "Soutien administratif et organisationnel de haut niveau pour les dirigeants.",
+      series_compatible: JSON.stringify(["A", "G1", "G2"]),
+      key_subjects: JSON.stringify({ "Français": 0.5, "Anglais": 0.3, "GPA": 0.2 }),
+      difficulty: "Moyen",
+      career_paths: "Assistant de direction, Office manager",
+      success_rate: 90,
+      trait: "social"
+    },
+    {
+      name: "Management des Entreprises",
+      university: "Institut Africain de Management",
+      description: "Pilotage stratégique et opérationnel des organisations.",
+      series_compatible: JSON.stringify(["A", "G2", "D"]),
+      key_subjects: JSON.stringify({ "Maths": 0.3, "Français": 0.4, "Économie": 0.3 }),
+      difficulty: "Moyen",
+      career_paths: "Manager, Entrepreneur",
+      success_rate: 85,
+      trait: "analytical"
+    },
+    {
+      name: "Génie Logiciel",
+      university: "Ecole Superieure des Techniques Avancees",
+      description: "Conception, développement et maintenance de systèmes logiciels complexes.",
+      series_compatible: JSON.stringify(["C", "D", "E"]),
+      key_subjects: JSON.stringify({ "Maths": 0.5, "PC": 0.3, "GPA": 0.2 }),
+      difficulty: "Élevé",
+      career_paths: "Développeur Fullstack, Architecte logiciel",
+      success_rate: 72,
+      trait: "technical"
+    },
+    {
+      name: "Réseaux et Systèmes Informatiques",
+      university: "Ecole Superieure des Techniques Avancees",
+      description: "Mise en place et sécurisation des infrastructures réseaux.",
+      series_compatible: JSON.stringify(["C", "D", "E"]),
+      key_subjects: JSON.stringify({ "Maths": 0.4, "PC": 0.4, "GPA": 0.2 }),
+      difficulty: "Moyen",
+      career_paths: "Administrateur systèmes, Expert sécurité",
+      success_rate: 80,
+      trait: "technical"
+    },
+    {
+      name: "Maintenance Industrielle",
+      university: "École Supérieure Polytechnique Excelle",
+      description: "Entretien et réparation des équipements de production industrielle.",
+      series_compatible: JSON.stringify(["F3", "F4", "E", "C"]),
+      key_subjects: JSON.stringify({ "Maths": 0.4, "PC": 0.4, "GPA": 0.2 }),
+      difficulty: "Moyen",
+      career_paths: "Technicien de maintenance",
+      success_rate: 85,
+      trait: "technical"
+    },
+    {
+      name: "Génie Civil",
+      university: "École Supérieure Polytechnique Excelle",
+      description: "Études et réalisation de projets de construction.",
+      series_compatible: JSON.stringify(["F4", "E", "C", "D"]),
+      key_subjects: JSON.stringify({ "Maths": 0.4, "PC": 0.4, "GPA": 0.2 }),
+      difficulty: "Élevé",
+      career_paths: "Ingénieur BTP",
+      success_rate: 75,
+      trait: "technical"
+    },
+    {
+      name: "Génie Mécanique",
+      university: "Universite de Technologie et de Management",
+      description: "Conception et fabrication de systèmes mécaniques.",
+      series_compatible: JSON.stringify(["E", "C", "D"]),
+      key_subjects: JSON.stringify({ "Maths": 0.4, "PC": 0.4, "GPA": 0.2 }),
+      difficulty: "Élevé",
+      career_paths: "Ingénieur mécanicien",
+      success_rate: 70,
+      trait: "technical"
+    },
+    {
+      name: "Économie et Gestion",
+      university: "Université Thomas Sankara",
+      description: "Formation approfondie en analyse économique et gestion d'entreprise.",
+      series_compatible: JSON.stringify(["G2", "D", "C", "A"]),
+      key_subjects: JSON.stringify({ "Économie": 0.5, "Maths": 0.3, "GPA": 0.2 }),
+      difficulty: "Moyen",
+      career_paths: "Économiste, Gestionnaire",
+      success_rate: 80,
+      trait: "analytical"
+    },
+    {
+      name: "Agronomie",
+      university: "Université Nazi Boni",
+      description: "Étude des systèmes de production agricole et développement rural.",
+      series_compatible: JSON.stringify(["D", "C", "A"]),
+      key_subjects: JSON.stringify({ "SVT": 0.5, "PC": 0.2, "Maths": 0.3 }),
+      difficulty: "Moyen",
+      career_paths: "Ingénieur agronome",
+      success_rate: 85,
+      trait: "technical"
+    },
+    {
+      name: "Médecine",
+      university: "Université Saint Thomas d'Aquin",
+      description: "Formation d'excellence aux métiers de la santé et du soin.",
+      series_compatible: JSON.stringify(["D", "C"]),
+      key_subjects: JSON.stringify({ "SVT": 0.5, "PC": 0.4, "Maths": 0.1 }),
+      difficulty: "Très Élevé",
+      career_paths: "Médecin généraliste, Spécialiste",
+      success_rate: 60,
+      trait: "social"
+    },
+    {
+      name: "Énergies Renouvelables",
+      university: "Burkina Institute of Technology",
+      description: "Spécialisation dans les technologies solaires et durables.",
+      series_compatible: JSON.stringify(["C", "D", "E", "F3"]),
+      key_subjects: JSON.stringify({ "Maths": 0.4, "PC": 0.5, "GPA": 0.1 }),
+      difficulty: "Élevé",
+      career_paths: "Ingénieur énergies renouvelables",
+      success_rate: 75,
+      trait: "technical"
+    },
+    {
+      name: "Génie Électrique",
+      university: "Institut Supérieur de Génie Électrique",
+      description: "Maîtrise des systèmes électriques et automatismes industriels.",
+      series_compatible: JSON.stringify(["F3", "E", "C", "D"]),
+      key_subjects: JSON.stringify({ "Maths": 0.4, "PC": 0.5, "GPA": 0.1 }),
+      difficulty: "Élevé",
+      career_paths: "Ingénieur électricien",
+      success_rate: 82,
+      trait: "technical"
+    },
+    {
+      name: "Intelligence Artificielle",
+      university: "Université Virtuelle du Burkina Faso",
+      description: "Formation avancée en algorithmes d'IA, machine learning et analyse de données.",
+      series_compatible: JSON.stringify(["C", "D", "E"]),
+      key_subjects: JSON.stringify({ "Maths": 0.6, "PC": 0.2, "GPA": 0.2 }),
+      difficulty: "Très Élevé",
+      career_paths: "Data Scientist, Ingénieur IA",
+      success_rate: 65,
+      trait: "technical"
+    },
+    {
+      name: "Cybersécurité",
+      university: "Université Virtuelle du Burkina Faso",
+      description: "Protection des infrastructures critiques et lutte contre la cybercriminalité.",
+      series_compatible: JSON.stringify(["C", "D", "E"]),
+      key_subjects: JSON.stringify({ "Maths": 0.5, "PC": 0.3, "GPA": 0.2 }),
+      difficulty: "Élevé",
+      career_paths: "Expert en sécurité, Analyste SOC",
+      success_rate: 70,
+      trait: "technical"
+    },
+    {
+      name: "Architecture et Urbanisme",
+      university: "Université Joseph Ki-Zerbo",
+      description: "Conception architecturale et planification des espaces urbains au Burkina Faso.",
+      series_compatible: JSON.stringify(["C", "D", "E", "F4"]),
+      key_subjects: JSON.stringify({ "Maths": 0.4, "PC": 0.3, "Français": 0.3 }),
+      difficulty: "Élevé",
+      career_paths: "Architecte, Urbaniste",
+      success_rate: 60,
+      trait: "creative"
+    },
+    {
+      name: "Journalisme et Communication",
+      university: "Université Joseph Ki-Zerbo",
+      description: "Formation aux métiers de la presse, de la radio, de la télévision et du numérique.",
+      series_compatible: JSON.stringify(["A", "D"]),
+      key_subjects: JSON.stringify({ "Français": 0.5, "Anglais": 0.3, "GPA": 0.2 }),
+      difficulty: "Moyen",
+      career_paths: "Journaliste, Chargé de communication",
+      success_rate: 80,
+      trait: "social"
+    },
+    {
+      name: "Mines et Carrières",
+      university: "Université Joseph Ki-Zerbo",
+      description: "Exploitation minière et gestion des ressources minérales.",
+      series_compatible: JSON.stringify(["C", "D", "E"]),
+      key_subjects: JSON.stringify({ "Maths": 0.3, "PC": 0.4, "SVT": 0.3 }),
+      difficulty: "Élevé",
+      career_paths: "Ingénieur des mines, Géologue",
+      success_rate: 75,
+      trait: "technical"
+    },
+    {
+      name: "Gestion de Projets",
+      university: "Institut Africain de Management",
+      description: "Planification, exécution et suivi de projets complexes.",
+      series_compatible: JSON.stringify(["A", "G2", "D", "C"]),
+      key_subjects: JSON.stringify({ "Français": 0.4, "Maths": 0.3, "GPA": 0.3 }),
+      difficulty: "Moyen",
+      career_paths: "Chef de projet, Consultant",
+      success_rate: 85,
+      trait: "analytical"
+    },
+    {
+      name: "Logistique et Transport",
+      university: "Institut Supérieur de Technologies",
+      description: "Gestion des flux de marchandises et optimisation de la chaîne d'approvisionnement.",
+      series_compatible: JSON.stringify(["G2", "D", "C", "A"]),
+      key_subjects: JSON.stringify({ "Maths": 0.4, "Économie": 0.3, "Anglais": 0.3 }),
+      difficulty: "Moyen",
+      career_paths: "Responsable logistique, Transitaire",
+      success_rate: 88,
+      trait: "analytical"
+    },
+    {
+      name: "Entrepreneuriat et Innovation",
+      university: "Université Thomas Sankara",
+      description: "Création d'entreprise et gestion de l'innovation technologique.",
+      series_compatible: JSON.stringify(["A", "G2", "D", "C"]),
+      key_subjects: JSON.stringify({ "Économie": 0.4, "Maths": 0.3, "GPA": 0.3 }),
+      difficulty: "Moyen",
+      career_paths: "Entrepreneur, Business Developer",
+      success_rate: 82,
+      trait: "creative"
     }
   ];
 
   const insert = db.prepare(`
     INSERT INTO programs (name, university, description, series_compatible, key_subjects, difficulty, career_paths, success_rate, trait)
-    VALUES (@name, @university, @description, @series_compatible, @key_subjects, @difficulty, @career_paths, @success_rate, @trait)
+    SELECT @name, @university, @description, @series_compatible, @key_subjects, @difficulty, @career_paths, @success_rate, @trait
+    WHERE NOT EXISTS (SELECT 1 FROM programs WHERE name = @name AND university = @university)
   `);
 
   for (const p of seedPrograms) {
     insert.run(p);
   }
-}
 
-// Seed universities if empty
-const universityCount = db.prepare("SELECT COUNT(*) as count FROM universities").get() as { count: number };
-if (universityCount.count === 0) {
-  const seedUniversities = [
+// Seed initial data
+const seedUniversities = [
     {
       name: "Université Joseph Ki-Zerbo",
       acronym: "UJKZ",
@@ -952,26 +1362,316 @@ if (universityCount.count === 0) {
       logo_url: "https://picsum.photos/seed/isge/200/200"
     },
     {
-      name: "Institut Supérieur de la Communication",
-      acronym: "ISCOM",
-      description: "Établissement spécialisé dans les métiers de la communication et du numérique.",
+      name: "Building Capacity Institute",
+      acronym: "BCI",
+      description: "Institut spécialisé dans le renforcement des capacités en finance et gestion.",
       location: "Ouagadougou",
-      faculties: JSON.stringify(["Communication", "Multimédia", "Web"]),
+      faculties: JSON.stringify(["Finance", "Comptabilité", "Audit"]),
+      admission_requirements: JSON.stringify(["Baccalauréat G2, D, C, A"]),
+      website: "https://www.bci.bf",
+      logo_url: "https://picsum.photos/seed/bci/200/200"
+    },
+    {
+      name: "Ecole Supérieure des Travaux Publics de Ouagadougou",
+      acronym: "ESTPO",
+      description: "École de référence pour les métiers du génie civil et des travaux publics.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Génie Civil", "Topographie"]),
+      admission_requirements: JSON.stringify(["Baccalauréat scientifique ou technique"]),
+      website: "https://www.estpo.bf",
+      logo_url: "https://picsum.photos/seed/estpo/200/200"
+    },
+    {
+      name: "Université Libre du Burkina",
+      acronym: "ULB",
+      description: "Université privée offrant une large gamme de formations en sciences de gestion et droit.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Sciences Économiques", "Droit"]),
       admission_requirements: JSON.stringify(["Baccalauréat toutes séries"]),
-      website: "https://www.iscom.bf",
-      logo_url: "https://picsum.photos/seed/iscom/200/200"
+      website: "https://www.ulb.bf",
+      logo_url: "https://picsum.photos/seed/ulb/200/200"
+    },
+    {
+      name: "Institut International de Science et Technologies",
+      acronym: "IIST",
+      description: "Institut axé sur les sciences de la santé et les technologies appliquées.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Santé", "Technologies"]),
+      admission_requirements: JSON.stringify(["Baccalauréat série D, C"]),
+      website: "https://www.iist.bf",
+      logo_url: "https://picsum.photos/seed/iist/200/200"
+    },
+    {
+      name: "Hautes Études Technologiques et Commerciales",
+      acronym: "HETEC",
+      description: "Groupe international d'enseignement supérieur spécialisé dans le commerce et la technologie.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Commerce", "Technologie"]),
+      admission_requirements: JSON.stringify(["Baccalauréat toutes séries"]),
+      website: "https://www.hetec.bf",
+      logo_url: "https://picsum.photos/seed/hetec/200/200"
+    },
+    {
+      name: "Université Saint Dominique d'Afrique de l'Ouest",
+      acronym: "USDAO",
+      description: "Université catholique offrant des formations d'excellence en sciences et technologies.",
+      location: "Dima",
+      faculties: JSON.stringify(["Sciences", "Technologies"]),
+      admission_requirements: JSON.stringify(["Baccalauréat scientifique"]),
+      website: "https://www.usdao.bf",
+      logo_url: "https://picsum.photos/seed/usdao/200/200"
+    },
+    {
+      name: "Université Polytechnique de Kaya",
+      acronym: "UPC-KAYA",
+      description: "Université polytechnique située à Kaya, axée sur le développement régional.",
+      location: "Kaya",
+      faculties: JSON.stringify(["Génie Civil", "Agronomie"]),
+      admission_requirements: JSON.stringify(["Baccalauréat scientifique"]),
+      website: "https://www.upc.bf",
+      logo_url: "https://picsum.photos/seed/upckaya/200/200"
+    },
+    {
+      name: "Université Aube Nouvelle Bobo",
+      acronym: "AUN-BOBO",
+      description: "Campus de Bobo-Dioulasso de l'Université Aube Nouvelle.",
+      location: "Bobo-Dioulasso",
+      faculties: JSON.stringify(["Gestion", "Technologie"]),
+      admission_requirements: JSON.stringify(["Baccalauréat toutes séries"]),
+      website: "https://www.uon.bf",
+      logo_url: "https://picsum.photos/seed/aunbobo/200/200"
+    },
+    {
+      name: "Institut Supérieur de Formation Professionnelle",
+      acronym: "ISFP",
+      description: "Institut spécialisé dans la formation professionnelle courte et qualifiante.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Agriculture", "Élevage"]),
+      admission_requirements: JSON.stringify(["Baccalauréat toutes séries"]),
+      website: "https://www.isfp.bf",
+      logo_url: "https://picsum.photos/seed/isfp/200/200"
+    },
+    {
+      name: "Institut Panafricain de Management et de Biotechnologie",
+      acronym: "IPAMB",
+      description: "Institut innovant alliant management et biotechnologies.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Biotechnologie", "Management"]),
+      admission_requirements: JSON.stringify(["Baccalauréat scientifique"]),
+      website: "https://www.ipamb.bf",
+      logo_url: "https://picsum.photos/seed/ipamb/200/200"
+    },
+    {
+      name: "CERPAMAD",
+      acronym: "CERPAMAD",
+      description: "Centre de référence pour la formation en administration et management.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Administration", "Secrétariat"]),
+      admission_requirements: JSON.stringify(["Baccalauréat toutes séries"]),
+      website: "https://www.cerpamad.bf",
+      logo_url: "https://picsum.photos/seed/cerpamad/200/200"
+    },
+    {
+      name: "CERPAM",
+      acronym: "CERPAM",
+      description: "Centre d'Étude et de Recherche Panafricain en Management.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Management", "Marketing"]),
+      admission_requirements: JSON.stringify(["Baccalauréat toutes séries"]),
+      website: "https://www.cerpam.bf",
+      logo_url: "https://picsum.photos/seed/cerpam/200/200"
+    },
+    {
+      name: "Ecole Superieure des Techniques Avancees",
+      acronym: "ESTA",
+      description: "École supérieure spécialisée dans les technologies de l'information et de la communication.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Informatique", "Réseaux"]),
+      admission_requirements: JSON.stringify(["Baccalauréat scientifique"]),
+      website: "https://www.esta.bf",
+      logo_url: "https://picsum.photos/seed/esta/200/200"
+    },
+    {
+      name: "École Supérieure Polytechnique Excelle",
+      acronym: "ESUPEX",
+      description: "École polytechnique axée sur l'excellence technique et l'innovation.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Maintenance", "Génie Civil"]),
+      admission_requirements: JSON.stringify(["Baccalauréat technique"]),
+      website: "https://www.esupex.bf",
+      logo_url: "https://picsum.photos/seed/esupex/200/200"
+    },
+    {
+      name: "Burkina Institute of Technology",
+      acronym: "BIT",
+      description: "Institut technologique innovant situé à Koudougou, axé sur les énergies renouvelables et l'informatique.",
+      location: "Koudougou",
+      faculties: JSON.stringify(["Computer Science", "Electrical Engineering"]),
+      admission_requirements: JSON.stringify(["Baccalauréat scientifique"]),
+      website: "https://www.bit.bf",
+      logo_url: "https://picsum.photos/seed/bit/200/200"
+    },
+    {
+      name: "Institut Supérieur de Génie Électrique",
+      acronym: "ISGE-BF",
+      description: "Pôle d'excellence pour la formation d'ingénieurs en électricité et maintenance.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Électricité", "Maintenance Industrielle", "Télécommunications"]),
+      admission_requirements: JSON.stringify(["Baccalauréat scientifique ou technique"]),
+      website: "https://www.isge-bf.org",
+      logo_url: "https://picsum.photos/seed/isge/200/200"
+    },
+    {
+      name: "Building Capacity Institute",
+      acronym: "BCI",
+      description: "Institut spécialisé dans le renforcement des capacités en finance et gestion.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Finance", "Comptabilité", "Audit"]),
+      admission_requirements: JSON.stringify(["Baccalauréat G2, D, C, A"]),
+      website: "https://www.bci.bf",
+      logo_url: "https://picsum.photos/seed/bci/200/200"
+    },
+    {
+      name: "Ecole Supérieure des Travaux Publics de Ouagadougou",
+      acronym: "ESTPO",
+      description: "École de référence pour les métiers du génie civil et des travaux publics.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Génie Civil", "Topographie"]),
+      admission_requirements: JSON.stringify(["Baccalauréat scientifique ou technique"]),
+      website: "https://www.estpo.bf",
+      logo_url: "https://picsum.photos/seed/estpo/200/200"
+    },
+    {
+      name: "Université Libre du Burkina",
+      acronym: "ULB",
+      description: "Université privée offrant une large gamme de formations en sciences de gestion et droit.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Sciences Économiques", "Droit"]),
+      admission_requirements: JSON.stringify(["Baccalauréat toutes séries"]),
+      website: "https://www.ulb.bf",
+      logo_url: "https://picsum.photos/seed/ulb/200/200"
+    },
+    {
+      name: "Institut International de Science et Technologies",
+      acronym: "IIST",
+      description: "Institut axé sur les sciences de la santé et les technologies appliquées.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Santé", "Technologies"]),
+      admission_requirements: JSON.stringify(["Baccalauréat série D, C"]),
+      website: "https://www.iist.bf",
+      logo_url: "https://picsum.photos/seed/iist/200/200"
+    },
+    {
+      name: "Hautes Études Technologiques et Commerciales",
+      acronym: "HETEC",
+      description: "Groupe international d'enseignement supérieur spécialisé dans le commerce et la technologie.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Commerce", "Technologie"]),
+      admission_requirements: JSON.stringify(["Baccalauréat toutes séries"]),
+      website: "https://www.hetec.bf",
+      logo_url: "https://picsum.photos/seed/hetec/200/200"
+    },
+    {
+      name: "Université Saint Dominique Afrique Ouest",
+      acronym: "USDAO",
+      description: "Université offrant des formations d'excellence en génie civil et mécanique.",
+      location: "Ouagadougou (Dassasgho)",
+      faculties: JSON.stringify(["Génie Civil", "Génie Mécanique"]),
+      admission_requirements: JSON.stringify(["Baccalauréat scientifique"]),
+      website: "https://www.usdao.bf",
+      logo_url: "https://picsum.photos/seed/usdao/200/200"
+    },
+    {
+      name: "Université Privée Catholique Saint Joseph de Kaya",
+      acronym: "UPC-KAYA",
+      description: "Établissement catholique de référence dans la région du Centre-Nord.",
+      location: "Kaya",
+      faculties: JSON.stringify(["Génie Civil", "Électrotechnique"]),
+      admission_requirements: JSON.stringify(["Baccalauréat scientifique ou technique"]),
+      website: "https://www.upckaya.bf",
+      logo_url: "https://picsum.photos/seed/upckaya/200/200"
+    },
+    {
+      name: "Université Aube Nouvelle Bobo",
+      acronym: "AUN-BOBO",
+      description: "Campus de l'Université Aube Nouvelle à Bobo-Dioulasso.",
+      location: "Bobo-Dioulasso",
+      faculties: JSON.stringify(["BTP", "Agronomie", "Réseaux"]),
+      admission_requirements: JSON.stringify(["Baccalauréat toutes séries"]),
+      website: "https://www.uon.bf",
+      logo_url: "https://picsum.photos/seed/aunbobo/200/200"
+    },
+    {
+      name: "Institut Supérieur des Filières Professionnalisantes",
+      acronym: "ISFP",
+      description: "Institut spécialisé dans les formations professionnelles courtes et qualifiantes.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Agriculture", "Maintenance"]),
+      admission_requirements: JSON.stringify(["Baccalauréat toutes séries"]),
+      website: "https://www.isfp.bf",
+      logo_url: "https://picsum.photos/seed/isfp/200/200"
+    },
+    {
+      name: "Institut Privé Africain Moderne Burkina",
+      acronym: "IPAMB",
+      description: "Institut moderne offrant des formations innovantes en agrobusiness et réseaux.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Agrobusiness", "Réseaux Informatiques"]),
+      admission_requirements: JSON.stringify(["Baccalauréat toutes séries"]),
+      website: "https://www.ipamb.bf",
+      logo_url: "https://picsum.photos/seed/ipamb/200/200"
+    },
+    {
+      name: "Centre d'Étude et de Recherche Panafricain en Management",
+      acronym: "CERPAMAD",
+      description: "Centre d'excellence pour la formation en management et secrétariat.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Management", "Secrétariat"]),
+      admission_requirements: JSON.stringify(["Baccalauréat toutes séries"]),
+      website: "https://www.cerpamad.bf",
+      logo_url: "https://picsum.photos/seed/cerpamad/200/200"
+    },
+    {
+      name: "Ecole Superieure des Techniques Avancees",
+      acronym: "ESTA",
+      description: "École supérieure spécialisée dans les technologies avancées et l'ingénierie.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Informatique", "Génie Électrique", "Réseaux"]),
+      admission_requirements: JSON.stringify(["Baccalauréat scientifique ou technique"]),
+      website: "https://www.esta.bf",
+      logo_url: "https://picsum.photos/seed/esta/200/200"
+    },
+    {
+      name: "École Supérieure Polytechnique Excelle",
+      acronym: "ESUPEX",
+      description: "Établissement polytechnique axé sur l'excellence technique et professionnelle.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Génie Civil", "Maintenance", "Réseaux"]),
+      admission_requirements: JSON.stringify(["Baccalauréat scientifique ou technique"]),
+      website: "https://www.esupex.bf",
+      logo_url: "https://picsum.photos/seed/esupex/200/200"
+    },
+    {
+      name: "Universite de Technologie et de Management",
+      acronym: "UTM",
+      description: "Université technologique offrant des formations en ingénierie et management.",
+      location: "Ouagadougou",
+      faculties: JSON.stringify(["Génie Mécanique", "Génie Électrique", "Management"]),
+      admission_requirements: JSON.stringify(["Baccalauréat scientifique ou technique"]),
+      website: "https://www.utm.bf",
+      logo_url: "https://picsum.photos/seed/utm/200/200"
     }
   ];
 
   const insertUni = db.prepare(`
     INSERT INTO universities (name, acronym, description, location, faculties, admission_requirements, website, logo_url)
-    VALUES (@name, @acronym, @description, @location, @faculties, @admission_requirements, @website, @logo_url)
+    SELECT @name, @acronym, @description, @location, @faculties, @admission_requirements, @website, @logo_url
+    WHERE NOT EXISTS (SELECT 1 FROM universities WHERE name = @name)
   `);
 
   for (const u of seedUniversities) {
     insertUni.run(u);
   }
-}
 
 // Middleware
 app.use(express.json());
@@ -1061,7 +1761,7 @@ app.post("/api/favorites/toggle", (req, res) => {
 });
 
 app.post("/api/analyze", async (req, res) => {
-  const { firstName, lastName, bacSeries, gpa, grades, email, year, region, gender } = req.body;
+  const { firstName, lastName, bacSeries, gpa, grades, email, year, region, gender, psychotechResult } = req.body;
 
   try {
     const LITERARY_SERIES = ["A1", "A2", "A3", "A4"];
@@ -1106,7 +1806,7 @@ app.post("/api/analyze", async (req, res) => {
     const finalSkills = Object.fromEntries(
       Object.entries(skillScores).map(([skill, total]) => [
         skill,
-        skillCounts[skill] > 0 ? Math.round((total / skillCounts[skill]) * 5) : 50 // Default to 50 if no subjects
+        skillCounts[skill] > 0 ? Math.round((total / skillCounts[skill]) * 5) : 50
       ])
     );
 
@@ -1117,17 +1817,7 @@ app.post("/api/analyze", async (req, res) => {
       .slice(0, 3)
       .map(s => s.name);
 
-    // 3. Generate Profile Summary
-    let profileSummary = `Profil basé sur une série ${bacSeries} avec une moyenne de ${gpa}/20. `;
-    if (gpa >= 16) profileSummary += "Excellent dossier académique ouvrant les portes des filières les plus sélectives. ";
-    else if (gpa >= 14) profileSummary += "Très bon dossier avec de solides bases pour réussir dans l'enseignement supérieur. ";
-    else if (gpa >= 12) profileSummary += "Dossier équilibré permettant d'accéder à une large gamme de formations. ";
-    else profileSummary += "Profil opérationnel orienté vers des formations professionnalisantes. ";
-
-    const topSkill = Object.entries(finalSkills).sort((a, b) => (b[1] as number) - (a[1] as number))[0];
-    profileSummary += `Votre force principale réside dans le domaine : ${topSkill[0]}.`;
-
-    // 4. Recommendation Logic
+    // 3. Recommendation Logic
     const programs = db.prepare("SELECT p.*, u.id as university_id FROM programs p LEFT JOIN universities u ON p.university = u.name").all();
     const allRecommendations = programs.map((p: any) => {
       const series = JSON.parse(p.series_compatible);
@@ -1165,12 +1855,19 @@ app.post("/api/analyze", async (req, res) => {
         finalScore += 5;
       }
 
+      // Incorporate Psychotech Results if available
+      if (psychotechResult && p.trait) {
+        const traitScore = psychotechResult[p.trait] || 0;
+        // Add up to 10 points based on psychometric alignment
+        finalScore += (traitScore / 100) * 10;
+      }
+
       // Success Prediction
       let successPrediction = "Moyenne";
       if (gpa >= 15 && p.difficulty !== "Très Élevé") successPrediction = "Élevée";
       else if (gpa < 12 && p.difficulty === "Très Élevé") successPrediction = "Modérée";
 
-      // Salary Potential (Mock logic based on trait)
+      // Salary Potential
       let salaryPotential = "Moyen";
       if (["technical", "analytical"].includes(p.trait)) salaryPotential = "Élevé";
       if (p.name.toLowerCase().includes("médecine") || p.name.toLowerCase().includes("informatique") || p.name.toLowerCase().includes("data")) salaryPotential = "Très Élevé";
@@ -1202,32 +1899,77 @@ app.post("/api/analyze", async (req, res) => {
     .filter((r: any) => r.categoryMatch || r.isCompatible)
     .sort((a, b) => b.compatibilityScore - a.compatibilityScore);
 
-    // Diversity Logic: Ensure 12 programs from 8-12 universities
+    // Select exactly 12 recommendations from 12 different universities
     const selected: any[] = [];
-    const universityCounts: Record<string, number> = {};
+    const usedUniversities = new Set<string>();
     
+    // First pass: strictly one per university
     for (const rec of allRecommendations) {
-      if (!universityCounts[rec.university]) {
+      if (!usedUniversities.has(rec.university) && selected.length < 12) {
         selected.push(rec);
-        universityCounts[rec.university] = 1;
+        usedUniversities.add(rec.university);
       }
-      if (selected.length === 12) break;
     }
-
+    
+    // Second pass: fill up to 12 if not enough universities were found
     if (selected.length < 12) {
       for (const rec of allRecommendations) {
+        if (selected.length >= 12) break;
         if (!selected.find(s => s.id === rec.id)) {
           selected.push(rec);
-          universityCounts[rec.university] = (universityCounts[rec.university] || 0) + 1;
         }
-        if (selected.length === 12) break;
       }
     }
 
-    // 5. Strategic Advice
-    let strategicAdvice = "Concentrez-vous sur les matières fondamentales de votre filière choisie dès le premier semestre. ";
-    if (gpa < 12) strategicAdvice += "Envisagez des cours de soutien ou des remises à niveau dans les matières scientifiques si vous choisissez une filière technique. ";
-    strategicAdvice += "Le marché du travail au Burkina Faso recherche activement des profils techniques et numériques.";
+    // Final sort of the 12 selected recommendations by compatibility score (probability of success)
+    selected.sort((a, b) => b.compatibilityScore - a.compatibilityScore);
+
+    // 4. AI-Powered Insights (Gemini)
+    let profileSummary = "";
+    let strategicAdvice = "";
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (apiKey) {
+      const ai = new GoogleGenAI({ apiKey });
+      const prompt = `En tant qu'expert en orientation universitaire au Burkina Faso, analyse ce profil d'étudiant :
+      - Nom: ${firstName} ${lastName}
+      - Série BAC: ${bacSeries}
+      - Moyenne Générale: ${gpa}/20
+      - Matières fortes: ${dominantSubjects.join(", ")}
+      - Compétences calculées (0-100): ${JSON.stringify(finalSkills)}
+      ${psychotechResult ? `- Profil psychotechnique: ${JSON.stringify(psychotechResult)}` : ""}
+      
+      Génère deux textes courts en français :
+      1. "profileSummary": Un résumé impactant du profil (max 3 phrases).
+      2. "strategicAdvice": Des conseils stratégiques pour réussir ses études et son insertion au Burkina (max 3 phrases).
+      
+      Réponds UNIQUEMENT en format JSON avec les clés "profileSummary" et "strategicAdvice".`;
+
+      try {
+        const response = await ai.models.generateContent({
+          model: "gemini-3-flash-preview",
+          contents: prompt,
+          config: { responseMimeType: "application/json" }
+        });
+        const aiResult = JSON.parse(response.text || "{}");
+        profileSummary = aiResult.profileSummary || "";
+        strategicAdvice = aiResult.strategicAdvice || "";
+      } catch (e) {
+        console.error("Gemini analysis error:", e);
+      }
+    }
+
+    // Fallback if Gemini fails or no API key
+    if (!profileSummary) {
+      profileSummary = `Profil basé sur une série ${bacSeries} avec une moyenne de ${gpa}/20. `;
+      if (gpa >= 16) profileSummary += "Excellent dossier académique ouvrant les portes des filières les plus sélectives. ";
+      else if (gpa >= 14) profileSummary += "Très bon dossier avec de solides bases pour réussir. ";
+      else profileSummary += "Dossier équilibré permettant d'accéder à une large gamme de formations. ";
+    }
+
+    if (!strategicAdvice) {
+      strategicAdvice = "Concentrez-vous sur les matières fondamentales de votre filière choisie. Le marché du travail au Burkina Faso recherche activement des profils techniques et numériques.";
+    }
 
     const finalResponse = {
       analysis: {
@@ -1239,7 +1981,7 @@ app.post("/api/analyze", async (req, res) => {
       strategicAdvice
     };
 
-    // Save result (simplified for persistence)
+    // Save result
     db.prepare(`
       INSERT INTO analysis_results (first_name, last_name, user_email, bac_series, gpa, year, region, gender, grades, recommendations)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -1313,10 +2055,143 @@ app.get("/api/admin/results", (req, res) => {
   }
   
   try {
-    const results = db.prepare("SELECT * FROM analysis_results ORDER BY created_at DESC LIMIT 100").all();
-    res.json(results);
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 100;
+    const offset = (page - 1) * limit;
+    const series = req.query.series as string;
+    const sort = req.query.sort as string || "created_at";
+    const order = req.query.order as string || "DESC";
+
+    // Validate sort and order to prevent SQL injection
+    const allowedSorts = ["created_at", "bac_series", "gpa"];
+    const allowedOrders = ["ASC", "DESC"];
+    const finalSort = allowedSorts.includes(sort) ? sort : "created_at";
+    const finalOrder = allowedOrders.includes(order) ? order : "DESC";
+
+    let query = "SELECT * FROM analysis_results";
+    let countQuery = "SELECT COUNT(*) as count FROM analysis_results";
+    const params: any[] = [];
+
+    if (series) {
+      query += " WHERE bac_series = ?";
+      countQuery += " WHERE bac_series = ?";
+      params.push(series);
+    }
+
+    query += ` ORDER BY ${finalSort} ${finalOrder} LIMIT ? OFFSET ?`;
+    
+    const totalCount = (db.prepare(countQuery).get(...(series ? [series] : [])) as any).count;
+    const results = db.prepare(query).all(...params, limit, offset);
+    
+    res.json({
+      results,
+      totalCount,
+      page,
+      totalPages: Math.ceil(totalCount / limit)
+    });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ error: "Erreur serveur" });
+  }
+});
+
+// Middleware for admin verification
+const verifyAdmin = (req: any, res: any, next: any) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "Non autorisé" });
+  }
+
+  const token = authHeader.split(" ")[1];
+  try {
+    jwt.verify(token, JWT_SECRET);
+    next();
+  } catch (err) {
+    res.status(401).json({ error: "Token invalide" });
+  }
+};
+
+app.get("/api/admin/stats", verifyAdmin, (req, res) => {
+  try {
+    const totalPrograms = (db.prepare("SELECT COUNT(*) as count FROM programs").get() as any).count;
+    const totalAnalyses = (db.prepare("SELECT COUNT(*) as count FROM analysis_results").get() as any).count;
+    const analysesThisMonth = (db.prepare("SELECT COUNT(*) as count FROM analysis_results WHERE created_at >= date('now', 'start of month')").get() as any).count;
+    const totalUniversities = (db.prepare("SELECT COUNT(DISTINCT university) as count FROM programs").get() as any).count;
+
+    res.json({
+      totalPrograms,
+      totalAnalyses,
+      analysesThisMonth,
+      totalUniversities
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Erreur serveur" });
+  }
+});
+
+// Program CRUD for Admin
+app.post("/api/admin/programs", verifyAdmin, (req, res) => {
+  const { name, university, description, series_compatible, key_subjects, difficulty, career_paths, success_rate, trait } = req.body;
+  
+  try {
+    const result = db.prepare(`
+      INSERT INTO programs (name, university, description, series_compatible, key_subjects, difficulty, career_paths, success_rate, trait)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      name, 
+      university, 
+      description, 
+      JSON.stringify(series_compatible), 
+      JSON.stringify(key_subjects), 
+      difficulty, 
+      career_paths, 
+      success_rate, 
+      trait
+    );
+    res.json({ id: result.lastInsertRowid, message: "Filière ajoutée avec succès" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Erreur lors de l'ajout de la filière" });
+  }
+});
+
+app.put("/api/admin/programs/:id", verifyAdmin, (req, res) => {
+  const { id } = req.params;
+  const { name, university, description, series_compatible, key_subjects, difficulty, career_paths, success_rate, trait } = req.body;
+  
+  try {
+    db.prepare(`
+      UPDATE programs 
+      SET name = ?, university = ?, description = ?, series_compatible = ?, key_subjects = ?, difficulty = ?, career_paths = ?, success_rate = ?, trait = ?
+      WHERE id = ?
+    `).run(
+      name, 
+      university, 
+      description, 
+      JSON.stringify(series_compatible), 
+      JSON.stringify(key_subjects), 
+      difficulty, 
+      career_paths, 
+      success_rate, 
+      trait,
+      id
+    );
+    res.json({ message: "Filière mise à jour avec succès" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Erreur lors de la mise à jour de la filière" });
+  }
+});
+
+app.delete("/api/admin/programs/:id", verifyAdmin, (req, res) => {
+  const { id } = req.params;
+  try {
+    db.prepare("DELETE FROM programs WHERE id = ?").run(id);
+    res.json({ message: "Filière supprimée avec succès" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Erreur lors de la suppression de la filière" });
   }
 });
 
@@ -1346,5 +2221,6 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+  console.log(`[DEBUG] Server started on http://localhost:${PORT}`);
+  console.log(`[DEBUG] Database initialized and seeded.`);
 });

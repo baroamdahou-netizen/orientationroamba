@@ -24,7 +24,9 @@ import {
   Sparkles,
   Zap,
   Heart,
-  Wrench
+  Wrench,
+  Download,
+  Printer
 } from "lucide-react";
 import { Recommendation, PsychotechResult, AnalysisResult } from "../types";
 
@@ -81,12 +83,12 @@ export function ResultsDisplay({
     };
   }).sort((a, b) => b.compatibilityScore - a.compatibilityScore);
 
-  // Split into sections
-  const top5 = adjustedRecommendations.slice(0, 5);
-  const remaining7 = adjustedRecommendations.slice(5, 12);
-  
   // Identify Top 3 Universities
   const topUniversities = Array.from(new Set(adjustedRecommendations.map(r => r.university))).slice(0, 3);
+
+  const handlePrint = () => {
+    window.print();
+  };
 
   // Radar data
   const radarData = Object.entries(analysis.skills).map(([skill, score]) => ({
@@ -96,9 +98,42 @@ export function ResultsDisplay({
   }));
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-10 print:space-y-6">
+      {/* Print-only Header */}
+      <div className="hidden print:block border-b-2 border-slate-900 pb-6 mb-8">
+        <div className="flex justify-between items-end">
+          <div>
+            <h1 className="text-4xl font-black text-slate-900">OrientationFaso</h1>
+            <p className="text-slate-500 font-bold uppercase tracking-widest text-xs mt-1">Rapport d'Analyse d'Orientation</p>
+          </div>
+          <div className="text-right text-xs text-slate-400 font-medium">
+            Généré le {new Date().toLocaleDateString('fr-FR')}
+          </div>
+        </div>
+      </div>
+
       {/* Header Info */}
-      <div className="bg-blue-50 border border-blue-100 p-6 rounded-2xl flex flex-col md:flex-row items-center gap-6">
+      <div className="flex justify-between items-center print:hidden">
+        <h2 className="text-3xl font-black text-slate-900">Résultats de l'Analyse</h2>
+        <div className="flex gap-3">
+          <button 
+            onClick={handlePrint}
+            className="flex items-center gap-2 bg-white text-slate-700 border border-slate-200 px-4 py-2 rounded-xl font-bold hover:bg-slate-50 transition-all shadow-sm"
+          >
+            <Printer size={18} />
+            Imprimer
+          </button>
+          <button 
+            onClick={handlePrint}
+            className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-200"
+          >
+            <Download size={18} />
+            Télécharger Rapport
+          </button>
+        </div>
+      </div>
+
+      <div className="bg-blue-50 border border-blue-100 p-6 rounded-2xl flex flex-col md:flex-row items-center gap-6 print:bg-white print:border-slate-200">
         <div className="bg-blue-600 p-4 rounded-2xl shadow-lg shadow-blue-200">
           <ShieldCheck className="text-white w-8 h-8" />
         </div>
@@ -115,23 +150,27 @@ export function ResultsDisplay({
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left Column: Recommendations */}
-        <div className="lg:col-span-2 space-y-10">
+        <div className="lg:col-span-2 space-y-10 print:col-span-3">
           
-          {/* Section 1: Top 5 Ideal */}
+          {/* Section: The 12 Best Recommendations */}
           <section>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="bg-amber-100 p-2 rounded-lg">
-                <Trophy className="text-amber-600 w-5 h-5" />
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className="bg-amber-100 p-2 rounded-lg print:bg-slate-100">
+                  <Trophy className="text-amber-600 w-5 h-5 print:text-slate-600" />
+                </div>
+                <h2 className="text-2xl font-bold text-slate-900">Les 12 Meilleures Recommandations</h2>
               </div>
-              <h2 className="text-2xl font-bold text-slate-900">Top 5 Filières Idéales</h2>
+              <span className="text-sm font-bold text-slate-400 uppercase tracking-widest">Classées par réussite</span>
             </div>
             <div className="space-y-4">
-              {top5.map((rec, i) => (
+              {adjustedRecommendations.slice(0, 12).map((rec, i) => (
                 <RecommendationCard 
                   key={rec.id} 
                   rec={rec} 
                   index={i} 
-                  isTop 
+                  isTop={i < 3} 
+                  rank={i + 1}
                   onSelectUniversity={onSelectUniversity}
                   onSelectProgram={onSelectProgram}
                 />
@@ -140,7 +179,7 @@ export function ResultsDisplay({
           </section>
 
           {/* Section 2: Top 3 Universities */}
-          <section className="bg-slate-50 p-8 rounded-3xl border border-slate-100">
+          <section className="bg-slate-50 p-8 rounded-3xl border border-slate-100 print:bg-white print:border-slate-200">
             <div className="flex items-center gap-3 mb-6">
               <div className="bg-blue-100 p-2 rounded-lg">
                 <Building2 className="text-blue-600 w-5 h-5" />
@@ -167,41 +206,22 @@ export function ResultsDisplay({
             </div>
           </section>
 
-          {/* Section 3: Other 7 Options */}
-          <section>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="bg-slate-100 p-2 rounded-lg">
-                <GraduationCap className="text-slate-600 w-5 h-5" />
-              </div>
-              <h2 className="text-2xl font-bold text-slate-900">7 Options Complémentaires</h2>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
-              {remaining7.map((rec, i) => (
-                <RecommendationCard 
-                  key={rec.id} 
-                  rec={rec} 
-                  index={i + 5} 
-                  onSelectUniversity={onSelectUniversity}
-                  onSelectProgram={onSelectProgram}
-                />
-              ))}
-            </div>
-          </section>
+          {/* Section 3: Other 7 Options - REMOVED AS WE UNIFIED THEM ABOVE */}
         </div>
 
         {/* Right Column: Analysis & Advice */}
-        <div className="space-y-8">
+        <div className="space-y-8 print:col-span-3 print:grid print:grid-cols-2 print:gap-8 print:space-y-0">
           {/* Radar Chart */}
-          <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm">
+          <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm print:border-slate-200 print:shadow-none">
             <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
               <BarChart3 size={20} className="text-blue-600" />
               Radar de Compétences
             </h3>
-            <div className="h-[300px] w-full">
+            <div className="h-[250px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <RadarChart cx="50%" cy="50%" outerRadius="80%" data={radarData}>
+                <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
                   <PolarGrid stroke="#E2E8F0" />
-                  <PolarAngleAxis dataKey="subject" tick={{ fill: "#64748B", fontSize: 10 }} />
+                  <PolarAngleAxis dataKey="subject" tick={{ fill: "#64748B", fontSize: 8 }} />
                   <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
                   <Radar
                     name="Profil"
@@ -213,20 +233,15 @@ export function ResultsDisplay({
                 </RadarChart>
               </ResponsiveContainer>
             </div>
-            <div className="mt-4 p-4 bg-blue-50 rounded-xl">
-              <p className="text-xs text-blue-800 leading-relaxed">
-                <strong>Analyse:</strong> Votre profil montre une dominance en <strong>{Object.entries(analysis.skills).sort((a,b) => b[1]-a[1])[0][0]}</strong>, ce qui explique l'orientation vers les filières proposées.
-              </p>
-            </div>
           </div>
 
           {/* Strategic Advice */}
-          <div className="bg-slate-900 rounded-2xl p-6 text-white shadow-xl">
-            <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
-              <Zap size={20} className="text-yellow-400" />
+          <div className="bg-slate-900 rounded-2xl p-6 text-white shadow-xl print:bg-white print:text-slate-900 print:border print:border-slate-200 print:shadow-none">
+            <h3 className="text-lg font-bold mb-4 flex items-center gap-2 print:text-slate-900">
+              <Zap size={20} className="text-yellow-400 print:text-amber-500" />
               Conseils Stratégiques
             </h3>
-            <div className="space-y-4 text-sm text-slate-300 whitespace-pre-line leading-relaxed">
+            <div className="space-y-4 text-sm text-slate-300 whitespace-pre-line leading-relaxed print:text-slate-600">
               {strategicAdvice}
             </div>
           </div>
@@ -236,21 +251,21 @@ export function ResultsDisplay({
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-emerald-900 rounded-2xl p-6 text-white shadow-xl"
+              className="bg-emerald-900 rounded-2xl p-6 text-white shadow-xl print:bg-white print:text-slate-900 print:border print:border-slate-200 print:shadow-none print:col-span-2 print:mt-8"
             >
-              <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
-                <Brain size={20} className="text-emerald-400" />
+              <h3 className="text-lg font-bold mb-4 flex items-center gap-2 print:text-slate-900">
+                <Brain size={20} className="text-emerald-400 print:text-emerald-600" />
                 Profil Psychotechnique
               </h3>
-              <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-4 print:grid-cols-3">
                 {Object.entries(psychotechResult).map(([trait, score]) => (
                   <div key={trait} className="space-y-1">
-                    <div className="flex justify-between text-xs font-bold uppercase text-emerald-300">
+                    <div className="flex justify-between text-xs font-bold uppercase text-emerald-300 print:text-emerald-600">
                       <span>{trait}</span>
                       <span>{score}%</span>
                     </div>
-                    <div className="h-1.5 bg-emerald-800 rounded-full overflow-hidden">
-                      <div className="h-full bg-emerald-400" style={{ width: `${score}%` }} />
+                    <div className="h-1.5 bg-emerald-800 rounded-full overflow-hidden print:bg-slate-100">
+                      <div className="h-full bg-emerald-400 print:bg-emerald-500" style={{ width: `${score}%` }} />
                     </div>
                   </div>
                 ))}
@@ -267,12 +282,14 @@ function RecommendationCard({
   rec, 
   index, 
   isTop = false,
+  rank,
   onSelectUniversity,
   onSelectProgram
 }: { 
   rec: any, 
   index: number, 
   isTop?: boolean,
+  rank: number,
   onSelectUniversity?: (id: number) => void,
   onSelectProgram?: (id: number) => void
 }) {
@@ -281,16 +298,21 @@ function RecommendationCard({
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.05 }}
-      className={`bg-white rounded-2xl border p-6 shadow-sm hover:shadow-md transition-all ${
+      className={`bg-white rounded-2xl border p-6 shadow-sm hover:shadow-md transition-all relative overflow-hidden ${
         isTop ? "border-blue-200 ring-1 ring-blue-100" : "border-slate-100"
       }`}
     >
+      {isTop && (
+        <div className="absolute top-0 right-0 bg-blue-600 text-white px-4 py-1 rounded-bl-xl text-[10px] font-bold uppercase tracking-widest print:hidden">
+          Priorité Haute
+        </div>
+      )}
       <div className="flex flex-col sm:flex-row justify-between gap-4">
         <div className="flex gap-4">
-          <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
-            isTop ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600"
+          <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 font-black text-xl ${
+            isTop ? "bg-blue-600 text-white shadow-lg shadow-blue-200" : "bg-slate-100 text-slate-400"
           }`}>
-            {isTop ? <Trophy size={24} /> : <GraduationCap size={24} />}
+            {rank}
           </div>
           <div className="flex-1">
             <div className="flex flex-wrap items-center gap-2 mb-1">

@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { motion } from "motion/react";
 import { Upload, ArrowRight, CheckCircle2, AlertCircle, Loader2, X, Sparkles } from "lucide-react";
-import { AnalysisData, Recommendation, UserGrades, AnalysisResult } from "../types";
+import { AnalysisData, Recommendation, UserGrades, AnalysisResult, PsychotechResult } from "../types";
 import { REGIONS_BF, CURRENT_YEAR } from "../constants";
 import { suggestSubjects } from "../services/geminiService";
 
 interface AnalysisFormProps {
   onComplete: (result: AnalysisResult, userData: { firstName: string; lastName: string; email: string }) => void;
+  psychotechResult?: PsychotechResult | null;
 }
 
 const BAC_SERIES = [
@@ -47,7 +48,7 @@ const SERIES_SUBJECTS: Record<string, string[]> = {
 
 const ALL_SUBJECTS = Array.from(new Set(Object.values(SERIES_SUBJECTS).flat()));
 
-export function AnalysisForm({ onComplete }: AnalysisFormProps) {
+export function AnalysisForm({ onComplete, psychotechResult }: AnalysisFormProps) {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
@@ -257,6 +258,10 @@ export function AnalysisForm({ onComplete }: AnalysisFormProps) {
   };
 
   const handleSubmit = async () => {
+    if (Object.keys(data.grades).length < dynamicSubjects.length) {
+      setError(`Veuillez saisir toutes les notes (${Object.keys(data.grades).length}/${dynamicSubjects.length}) avant de lancer l'analyse.`);
+      return;
+    }
     if (Object.keys(gradeErrors).length > 0) {
       setError("Veuillez corriger les notes invalides (doivent être entre 0 et 20).");
       return;
@@ -266,7 +271,8 @@ export function AnalysisForm({ onComplete }: AnalysisFormProps) {
     try {
       const finalData = {
         ...data,
-        bacSeries: data.bacSeries === "Autre" ? customSeriesName : data.bacSeries
+        bacSeries: data.bacSeries === "Autre" ? customSeriesName : data.bacSeries,
+        psychotechResult
       };
       const res = await fetch("/api/analyze", {
         method: "POST",

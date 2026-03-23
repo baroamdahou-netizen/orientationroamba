@@ -278,7 +278,10 @@ export default function App() {
                 </button>
                 <h1 className="text-3xl font-bold text-slate-900">Analyse de profil académique</h1>
               </div>
-              <AnalysisForm onComplete={handleAnalysisComplete} />
+              <AnalysisForm 
+                onComplete={handleAnalysisComplete} 
+                psychotechResult={psychotechResult}
+              />
             </motion.div>
           )}
 
@@ -309,10 +312,6 @@ export default function App() {
                       Affiner avec le Test
                     </button>
                   )}
-                  <button className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors shadow-sm">
-                    <Download size={18} />
-                    Télécharger PDF
-                  </button>
                 </div>
               </div>
               <ResultsDisplay 
